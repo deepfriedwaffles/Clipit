@@ -9,7 +9,7 @@ import SwiftUI
 import SwiftData
 
 struct HomeView: View {
-    @State private var microphoneOn = true
+    @State private var clipEngine = ClipEngine()
     var body: some View {
         VStack {
             //clip button
@@ -39,46 +39,36 @@ struct HomeView: View {
             
             // mic on off button
             if #available(iOS 26.0, *) {
-                Button {
-                    print("Mic toggle")
-                    /*
-                     if microphoneOn {
-                        // i intend to make these into methods but i'm commenting it out to keep this compilable for now
-                        clipEngine.stopListening()
-                    } else {
-                        clipEngine.startListening()
-                    } */
-                    
-                    microphoneOn.toggle()
-                } label: {
-                    HStack {
-                        Image(systemName: microphoneOn ? "microphone.fill" : "microphone.slash.fill")
-                        
-                        Text(microphoneOn ? "Microphone On" : "Microphone Off")
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                }
-                .buttonStyle(.glass)
-                .clipShape(Capsule())
+                micToggleButton
+                    .buttonStyle(.glass)
+                    .clipShape(Capsule())
             } else {
-                Button {
-                    microphoneOn.toggle()
-                } label: {
-                    HStack {
-                        Image(systemName: microphoneOn ? "microphone.fill" : "microphone.slash.fill")
-                        
-                        Text(microphoneOn ? "Microphone On" : "Microphone Off")
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                }
-                .buttonStyle(.automatic)
-                .clipShape(Capsule())
+                micToggleButton
+                    .buttonStyle(.automatic)
+                    .clipShape(Capsule())
                 // Fallback on earlier versions
             }
             /* Text("Home") .offset(y: -300) */
             
+        }
+    }
+
+    private var micToggleButton: some View {
+        Button {
+            Task {
+                if clipEngine.isListening {
+                    clipEngine.stopListening()
+                } else {
+                    await clipEngine.startListening(clipDurationInSecs: 30)
+                }
+            }
+        } label: {
+            HStack {
+                Image(systemName: clipEngine.isListening ? "microphone.fill" : "microphone.slash.fill")
+                Text(clipEngine.isListening ? "Microphone On" : "Microphone Off")
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
     }
 }
